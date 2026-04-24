@@ -321,16 +321,14 @@ public:
             name_index.find_range(IndexKey(value.c_str(), ""), IndexKey(value.c_str(), "\xff"), isbns);
             for (const auto& isbn : isbns) {
                 Book book;
-                books.find(isbn, book);
-                results.push_back(book);
+                if (books.find(isbn, book)) results.push_back(book);
             }
         } else if (type == "author") {
             std::vector<StringKey> isbns;
             author_index.find_range(IndexKey(value.c_str(), ""), IndexKey(value.c_str(), "\xff"), isbns);
             for (const auto& isbn : isbns) {
                 Book book;
-                books.find(isbn, book);
-                results.push_back(book);
+                if (books.find(isbn, book)) results.push_back(book);
             }
         } else if (type == "keyword") {
             if (value.find('|') != std::string::npos) {
@@ -341,8 +339,7 @@ public:
             keyword_index.find_range(IndexKey(value.c_str(), ""), IndexKey(value.c_str(), "\xff"), isbns);
             for (const auto& isbn : isbns) {
                 Book book;
-                books.find(isbn, book);
-                results.push_back(book);
+                if (books.find(isbn, book)) results.push_back(book);
             }
         }
 
@@ -352,6 +349,12 @@ public:
             std::sort(results.begin(), results.end(), [](const Book& a, const Book& b) {
                 return strcmp(a.isbn, b.isbn) < 0;
             });
+            // Remove duplicates if any (though there shouldn't be for ISBN/name/author)
+            // For keyword, there might be duplicates if we are not careful, but here we search for ONE keyword.
+            results.erase(std::unique(results.begin(), results.end(), [](const Book& a, const Book& b) {
+                return strcmp(a.isbn, b.isbn) == 0;
+            }), results.end());
+
             for (const auto& book : results) {
                 std::cout << book.isbn << "\t" << book.name << "\t" << book.author << "\t" << book.keyword << "\t" 
                           << std::fixed << std::setprecision(2) << book.price << "\t" << book.stock << "\n";

@@ -10,6 +10,8 @@
 #include <vector>
 #include <cstring>
 #include <algorithm>
+#include <map>
+#include <list>
 
 template<typename T>
 class MemoryRiver {
@@ -85,15 +87,46 @@ class BPlusTree {
     long root_offset;
     long end_offset;
 
+    // LRU Cache
+    static const int CACHE_SIZE = 1000;
+    std::list<std::pair<long, Node>> cache_list;
+    std::map<long, typename std::list<std::pair<long, Node>>::iterator> cache_map;
+
     void read_node(long offset, Node& node) {
         if (offset == -1) return;
+        auto it = cache_map.find(offset);
+        if (it != cache_map.end()) {
+            node = it->second->second;
+            cache_list.splice(cache_list.begin(), cache_list, it->second);
+            return;
+        }
         file.seekg(offset);
         file.read(reinterpret_cast<char*>(&node), sizeof(Node));
+        
+        if (cache_list.size() >= CACHE_SIZE) {
+            cache_map.erase(cache_list.back().first);
+            cache_list.pop_back();
+        }
+        cache_list.push_front({offset, node});
+        cache_map[offset] = cache_list.begin();
     }
 
     void write_node(long offset, Node& node) {
         file.seekp(offset);
         file.write(reinterpret_cast<char*>(&node), sizeof(Node));
+        
+        auto it = cache_map.find(offset);
+        if (it != cache_map.end()) {
+            it->second->second = node;
+            cache_list.splice(cache_list.begin(), cache_list, it->second);
+        } else {
+            if (cache_list.size() >= CACHE_SIZE) {
+                cache_map.erase(cache_list.back().first);
+                cache_list.pop_back();
+            }
+            cache_list.push_front({offset, node});
+            cache_map[offset] = cache_list.begin();
+        }
     }
 
     long allocate_node() {

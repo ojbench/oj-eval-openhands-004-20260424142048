@@ -10,10 +10,21 @@
 std::vector<std::string> split(const std::string& s) {
     std::vector<std::string> tokens;
     std::string token;
-    std::istringstream tokenStream(s);
-    while (tokenStream >> token) {
-        tokens.push_back(token);
+    bool in_quotes = false;
+    for (size_t i = 0; i < s.length(); ++i) {
+        if (s[i] == '"') {
+            in_quotes = !in_quotes;
+            token += s[i];
+        } else if (s[i] == ' ' && !in_quotes) {
+            if (!token.empty()) {
+                tokens.push_back(token);
+                token.clear();
+            }
+        } else {
+            token += s[i];
+        }
     }
+    if (!token.empty()) tokens.push_back(token);
     return tokens;
 }
 
@@ -89,13 +100,13 @@ int main() {
                 else if (tokens.size() == 2) {
                     if (tokens[1].substr(0, 6) == "-ISBN=") book_system.show("ISBN", tokens[1].substr(6));
                     else if (tokens[1].substr(0, 7) == "-name=\"") {
-                        if (tokens[1].back() != '"') std::cout << "Invalid\n";
+                        if (tokens[1].length() < 8 || tokens[1].back() != '"') std::cout << "Invalid\n";
                         else book_system.show("name", tokens[1].substr(7, tokens[1].length() - 8));
                     } else if (tokens[1].substr(0, 9) == "-author=\"") {
-                        if (tokens[1].back() != '"') std::cout << "Invalid\n";
+                        if (tokens[1].length() < 10 || tokens[1].back() != '"') std::cout << "Invalid\n";
                         else book_system.show("author", tokens[1].substr(9, tokens[1].length() - 10));
                     } else if (tokens[1].substr(0, 10) == "-keyword=\"") {
-                        if (tokens[1].back() != '"') std::cout << "Invalid\n";
+                        if (tokens[1].length() < 11 || tokens[1].back() != '"') std::cout << "Invalid\n";
                         else book_system.show("keyword", tokens[1].substr(10, tokens[1].length() - 11));
                     } else std::cout << "Invalid\n";
                 } else std::cout << "Invalid\n";
@@ -119,13 +130,13 @@ int main() {
                 for (size_t i = 1; i < tokens.size(); ++i) {
                     if (tokens[i].substr(0, 6) == "-ISBN=") mods.push_back({"ISBN", tokens[i].substr(6)});
                     else if (tokens[i].substr(0, 7) == "-name=\"") {
-                        if (tokens[i].back() != '"') { ok = false; break; }
+                        if (tokens[i].length() < 8 || tokens[i].back() != '"') { ok = false; break; }
                         mods.push_back({"name", tokens[i].substr(7, tokens[i].length() - 8)});
                     } else if (tokens[i].substr(0, 9) == "-author=\"") {
-                        if (tokens[i].back() != '"') { ok = false; break; }
+                        if (tokens[i].length() < 10 || tokens[i].back() != '"') { ok = false; break; }
                         mods.push_back({"author", tokens[i].substr(9, tokens[i].length() - 10)});
                     } else if (tokens[i].substr(0, 10) == "-keyword=\"") {
-                        if (tokens[i].back() != '"') { ok = false; break; }
+                        if (tokens[i].length() < 11 || tokens[i].back() != '"') { ok = false; break; }
                         mods.push_back({"keyword", tokens[i].substr(10, tokens[i].length() - 11)});
                     } else if (tokens[i].substr(0, 7) == "-price=") {
                         mods.push_back({"price", tokens[i].substr(7)});
